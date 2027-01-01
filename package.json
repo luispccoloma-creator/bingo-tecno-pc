@@ -1,6 +1,6 @@
 {
   "name": "bingo-tecno-pc",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Bingo cantado",
   "author": "TECNO PC LUIS",
   "license": "MIT",
@@ -11,7 +11,7 @@
     "appId": "com.tecnopc.bingo",
     "productName": "Bingo TECNO PC",
     "files": ["main.js", "preload.js", "index.html"],
-    "win": { "target": "nsis" },
+    "win": { "target": "nsis", "icon": "icon.png" },
     "publish": { "provider": "github", "releaseType": "release" }
   }
 }
