@@ -27,7 +27,17 @@ button{cursor:pointer;font-weight:600}
 .carton table{border-collapse:collapse}
 .carton td,.carton th{border:1px solid #555;width:42px;height:38px;text-align:center;font-weight:700}
 @media(max-width:800px){main{grid-template-columns:1fr}}
-@media print{body{background:#fff;padding:0}main{display:none}.carton{break-inside:avoid}}
+section{background:linear-gradient(160deg,#fff,#d9ecff);box-shadow:0 8px 24px #0006}
+#vista{position:fixed;inset:0;background:#333d;overflow:auto;padding:16px;z-index:9}
+#vista[hidden]{display:none}
+.barra{position:sticky;top:0;text-align:center;color:#fff}
+.pag{width:210mm;height:297mm;padding:8mm;margin:16px auto;background:#fff}
+.pag .hoja{display:grid;grid-template-columns:repeat(2,max-content);gap:4mm;justify-content:center}
+.pag .carton{padding:1.5mm}
+.pag td,.pag th{width:17mm;height:18mm;font-size:22pt;padding:0}
+.pag .h6 td,.pag .h6 th{height:11.5mm;font-size:17pt}
+@media print{
+#vista{display:none}body{background:#fff;padding:0}main{display:none}.carton{break-inside:avoid}}
 .hoja{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
 @media print{
 @page{margin:8mm}
@@ -61,10 +71,11 @@ button{cursor:pointer;font-weight:600}
   <p id="cuenta"></p>
   <p id="hist"></p>
   <p><input id="check" placeholder="Números del ganador: 5 18 33" size="34"> <button id="verificar">Verificar</button> <strong id="res"></strong></p>
-  <p><label>Cantidad de cartones <input id="cant" type="number" value="4" min="1" max="100" style="width:80px"></label> <label>Por hoja <select id="porhoja"><option value="4">4</option><option value="6">6</option></select></label> <button id="crear">Crear cartones</button> <button onclick="print()">Imprimir cartones</button></p>
+  <p><label>Cantidad de cartones <input id="cant" type="number" value="4" min="1" max="100" style="width:80px"></label> <label>Por hoja <select id="porhoja"><option value="4">4</option><option value="6">6</option></select></label> <button id="crear">Crear cartones</button> <button id="ver">Vista previa</button> <button onclick="print()">Imprimir cartones</button></p>
 </section>
 </main>
 <div id="cartones"></div>
+<div id="vista" hidden><div class="barra"><button onclick="print()">Imprimir</button> <button id="cerrar">Cerrar</button> <span id="nhojas"></span></div><div id="pags"></div></div>
 <script>
 const $=id=>document.getElementById(id);
 let total=100,salidos=[],timer=null,voces=[],armado=false;
@@ -145,6 +156,15 @@ function paginar(lista){
   for(let i=0;i<lista.length;i+=p)h+=`<div class="hoja h${p}">${lista.slice(i,i+p).join("")}</div>`;
   $("cartones").innerHTML=h;
 }
+$("ver").onclick=()=>{
+  if(!document.querySelector(".hoja"))$("crear").click();
+  const h=[...$("cartones").children];
+  if(!h.length)return;
+  $("pags").innerHTML=h.map(x=>`<div class="pag">${x.outerHTML}</div>`).join("");
+  $("nhojas").textContent="Hojas a imprimir: "+h.length;
+  $("vista").hidden=false;
+};
+$("cerrar").onclick=()=>$("vista").hidden=true;
 $("porhoja").onchange=()=>paginar([...document.querySelectorAll(".carton")].map(e=>e.outerHTML));
 if(window.actualizar){actualizar.aviso(t=>$("estado").textContent=t);$("upd").onclick=()=>actualizar.buscar()}else $("upd").hidden=true;
 document.onkeydown=e=>{if(e.code=="Space"&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();sacar()}};
