@@ -42,6 +42,8 @@ button{cursor:pointer;font-weight:600}
     <label>Tipo <select id="modo"><option value="100">Bingo 100</option><option value="75">Bingo 75</option><option value="90">Bingo 90</option></select></label>
     <label>Voz <select id="voz" style="max-width:200px"></select></label>
     <button id="nuevo">Juego nuevo</button>
+    <button id="upd">Buscar actualizaciones</button>
+    <small id="estado"></small>
   </div>
 </section>
 <section>
@@ -114,6 +116,7 @@ $("verificar").onclick=()=>{
   $("res").textContent=t;if(ns.length){parar();decir(t)}
 };
 $("crear").onclick=()=>{
+  if(total==90){$("res").textContent="Los cartones son para Bingo 75 o 100";return}
   const r=total==100?20:15;
   const cant=Math.min(100,Math.max(1,+$("cant").value||1));
   $("cartones").innerHTML=Array.from({length:cant},(_,k)=>{
@@ -125,6 +128,7 @@ $("crear").onclick=()=>{
       [0,1,2,3,4].map(f=>"<tr>"+cols.map((c,i)=>`<td>${f==2&&i==2?"★":c[f]}</td>`).join("")+"</tr>").join("")+"</table></div>";
   }).join("");
 };
+if(window.actualizar){actualizar.aviso(t=>$("estado").textContent=t);$("upd").onclick=()=>actualizar.buscar()}else $("upd").hidden=true;
 document.onkeydown=e=>{if(e.code=="Space"&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();sacar()}};
 speechSynthesis.onvoiceschanged=cargarVoces;
 cargarVoces();tablero();
