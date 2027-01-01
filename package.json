@@ -1,17 +1,41 @@
 {
   "name": "bingo-tecno-pc",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Bingo cantado",
   "author": "TECNO PC LUIS",
   "license": "MIT",
   "main": "main.js",
-  "dependencies": { "electron-updater": "6.3.9" },
-  "devDependencies": { "electron": "33.4.11", "electron-builder": "25.1.8" },
+  "dependencies": {
+    "electron-updater": "6.3.9"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
   "build": {
     "appId": "com.tecnopc.bingo",
     "productName": "Bingo TECNO PC",
-    "files": ["main.js", "preload.js", "index.html", "fondo.jpg"],
-    "win": { "target": "nsis", "icon": "icon.png" },
-    "publish": { "provider": "github", "releaseType": "release" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "fondo.jpg"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png"
+    },
+    "publish": {
+      "provider": "github",
+      "releaseType": "release"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Bingo TECNO PC"
+    }
   }
 }
