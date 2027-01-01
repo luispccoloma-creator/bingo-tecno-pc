@@ -28,6 +28,16 @@ button{cursor:pointer;font-weight:600}
 .carton td,.carton th{border:1px solid #555;width:42px;height:38px;text-align:center;font-weight:700}
 @media(max-width:800px){main{grid-template-columns:1fr}}
 @media print{body{background:#fff;padding:0}main{display:none}.carton{break-inside:avoid}}
+.hoja{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%}
+@media print{
+@page{margin:8mm}
+#cartones{display:block;margin:0}
+.hoja{display:grid;grid-template-columns:repeat(2,max-content);gap:4mm;break-after:page}
+.hoja:last-child{break-after:auto}
+.hoja .carton{padding:1.5mm}
+.hoja td,.hoja th{width:17mm;height:18mm;font-size:22pt;padding:0}
+.hoja.h6 td,.hoja.h6 th{height:11.5mm;font-size:17pt}
+}
 </style>
 </head>
 <body>
@@ -51,7 +61,7 @@ button{cursor:pointer;font-weight:600}
   <p id="cuenta"></p>
   <p id="hist"></p>
   <p><input id="check" placeholder="Números del ganador: 5 18 33" size="34"> <button id="verificar">Verificar</button> <strong id="res"></strong></p>
-  <p><label>Cantidad de cartones <input id="cant" type="number" value="4" min="1" max="100" style="width:80px"></label> <button id="crear">Crear cartones</button> <button onclick="print()">Imprimir cartones</button></p>
+  <p><label>Cantidad de cartones <input id="cant" type="number" value="4" min="1" max="100" style="width:80px"></label> <label>Por hoja <select id="porhoja"><option value="4">4</option><option value="6">6</option></select></label> <button id="crear">Crear cartones</button> <button onclick="print()">Imprimir cartones</button></p>
 </section>
 </main>
 <div id="cartones"></div>
@@ -119,15 +129,23 @@ $("crear").onclick=()=>{
   if(total==90){$("res").textContent="Los cartones son para Bingo 75 o 100";return}
   const r=total==100?20:15;
   const cant=Math.min(100,Math.max(1,+$("cant").value||1));
-  $("cartones").innerHTML=Array.from({length:cant},(_,k)=>{
+  const lista=Array.from({length:cant},(_,k)=>{
     const cols=[0,1,2,3,4].map(c=>{
       const p=Array.from({length:r},(_,i)=>c*r+i+1);
       return Array.from({length:5},()=>p.splice(Math.floor(Math.random()*p.length),1)[0]).sort((a,b)=>a-b);
     });
     return `<div class="carton">Cartón ${k+1}<table><tr>${[..."BINGO"].map(l=>`<th>${l}</th>`).join("")}</tr>`+
       [0,1,2,3,4].map(f=>"<tr>"+cols.map((c,i)=>`<td>${f==2&&i==2?"★":c[f]}</td>`).join("")+"</tr>").join("")+"</table></div>";
-  }).join("");
+  });
+  paginar(lista);
 };
+function paginar(lista){
+  const p=+$("porhoja").value;
+  let h="";
+  for(let i=0;i<lista.length;i+=p)h+=`<div class="hoja h${p}">${lista.slice(i,i+p).join("")}</div>`;
+  $("cartones").innerHTML=h;
+}
+$("porhoja").onchange=()=>paginar([...document.querySelectorAll(".carton")].map(e=>e.outerHTML));
 if(window.actualizar){actualizar.aviso(t=>$("estado").textContent=t);$("upd").onclick=()=>actualizar.buscar()}else $("upd").hidden=true;
 document.onkeydown=e=>{if(e.code=="Space"&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();sacar()}};
 speechSynthesis.onvoiceschanged=cargarVoces;
