@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo cantado</title>
+<style>
+:root{color-scheme:light;--bg:#0f5c4d;--panel:#fff8e7;--ink:#17231f;--ball:#ffc531;--hit:#e4432f}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:16px "Segoe UI",system-ui,sans-serif}
+main{display:grid;grid-template-columns:300px 1fr;gap:16px;max-width:1200px;margin:auto}
+section{background:var(--panel);border-radius:12px;padding:16px}
+#bola{width:230px;height:230px;border-radius:50%;margin:auto;background:var(--ball);display:grid;place-content:center;text-align:center;border:14px double #fff}
+#num{font:700 96px/1 "Arial Black",sans-serif}
+#letra{font-size:32px;font-weight:700}
+button,select,input{font:inherit;padding:10px;border-radius:8px;border:1px solid #888;background:#fff;color:var(--ink)}
+button{cursor:pointer;font-weight:600}
+.col{display:grid;gap:8px;margin-top:12px}
+#tablero{display:grid;gap:5px}
+.fila{display:grid;gap:5px;grid-template-columns:30px repeat(var(--c),1fr);align-items:center}
+.fila span{aspect-ratio:1.2;display:grid;place-content:center;border-radius:6px;background:#eadfc4;font-weight:700;font-size:clamp(8px,1.1vw,18px)}
+.fila b{font-size:24px;text-align:center}
+.fila span.si{background:var(--hit);color:#fff}
+#hist{font-size:20px;min-height:28px}
+#cartones{display:flex;flex-wrap:wrap;gap:12px;max-width:1200px;margin:16px auto}
+.carton{background:#fff;border:3px solid var(--ink);border-radius:8px;padding:8px}
+.carton table{border-collapse:collapse}
+.carton td,.carton th{border:1px solid #555;width:42px;height:38px;text-align:center;font-weight:700}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+@media print{body{background:#fff;padding:0}main{display:none}.carton{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<section>
+  <div id="bola"><div><div id="letra"></div><div id="num">--</div></div></div>
+  <div class="col">
+    <button id="sacar">Sacar número (barra espaciadora)</button>
+    <button id="auto">Iniciar automático</button>
+    <button id="repetir">Repetir número</button>
+    <label>Segundos entre números <input id="seg" type="number" value="6" min="2" max="30" style="width:80px"></label>
+    <label>Tipo <select id="modo"><option value="100">Bingo 100</option><option value="75">Bingo 75</option><option value="90">Bingo 90</option></select></label>
+    <label>Voz <select id="voz" style="max-width:200px"></select></label>
+    <button id="nuevo">Juego nuevo</button>
+  </div>
+</section>
+<section>
+  <div id="tablero"></div>
+  <p id="cuenta"></p>
+  <p id="hist"></p>
+  <p><input id="check" placeholder="Números del ganador: 5 18 33" size="34"> <button id="verificar">Verificar</button> <strong id="res"></strong></p>
+  <p><label>Cantidad de cartones <input id="cant" type="number" value="4" min="1" max="100" style="width:80px"></label> <button id="crear">Crear cartones</button> <button onclick="print()">Imprimir cartones</button></p>
+</section>
+</main>
+<div id="cartones"></div>
+<script>
+const $=id=>document.getElementById(id);
+let total=100,salidos=[],timer=null,voces=[],armado=false;
+const letra=n=>total==90?"":"BINGO"[Math.floor((n-1)/(total/5))];
+function tablero(){
+  const filas=total==90?9:5,c=total/filas;
+  $("tablero").innerHTML=Array.from({length:filas},(_,f)=>`<div class="fila" style="--c:${c}"><b>${total==90?"":"BINGO"[f]}</b>`+
+    Array.from({length:c},(_,i)=>{const n=f*c+i+1;return `<span id="n${n}">${n}</span>`}).join("")+"</div>").join("");
+}
+function cargarVoces(){
+  voces=speechSynthesis.getVoices().sort((a,b)=>b.lang.startsWith("es")-a.lang.startsWith("es"));
+  $("voz").innerHTML=voces.map((v,i)=>`<option value="${i}">${v.name}</option>`).join("");
+}
+function decir(t){
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t),v=voces[$("voz").value];
+  if(v)u.voice=v;
+  u.lang=v?v.lang:"es-ES";u.rate=.9;
+  speechSynthesis.speak(u);
+}
+function cantar(){
+  const n=salidos.at(-1);
+  if(!n)return;
+  const cifras=n>9?". "+String(n).split("").join(", "):"";
+  decir(`${letra(n)} ${n}${cifras}`);
+}
+function sacar(){
+  const libres=[];
+  for(let n=1;n<=total;n++)if(!salidos.includes(n))libres.push(n);
+  if(!libres.length){parar();decir("Ya salieron todos los números");return}
+  const n=libres[Math.floor(Math.random()*libres.length)];
+  salidos.push(n);
+  $("n"+n).className="si";
+  $("num").textContent=n;$("letra").textContent=letra(n);
+  $("cuenta").textContent=`Han salido ${salidos.length} de ${total}`;
+  $("hist").textContent="Últimos: "+salidos.slice(-6).reverse().join("  |  ");
+  cantar();
+}
+function parar(){clearInterval(timer);timer=null;$("auto").textContent="Iniciar automático"}
+function reiniciar(){
+  parar();speechSynthesis.cancel();salidos=[];total=+$("modo").value;tablero();
+  $("num").textContent="--";$("letra").textContent=$("cuenta").textContent=$("hist").textContent=$("res").textContent="";
+}
+$("sacar").onclick=sacar;
+$("repetir").onclick=cantar;
+$("auto").onclick=()=>{
+  if(timer)return parar();
+  sacar();timer=setInterval(sacar,Math.max(2,+$("seg").value||6)*1000);
+  $("auto").textContent="Pausar";
+};
+$("nuevo").onclick=()=>{
+  if(salidos.length&&!armado){armado=true;$("nuevo").textContent="Pulsa otra vez para borrar";setTimeout(()=>{armado=false;$("nuevo").textContent="Juego nuevo"},3000);return}
+  armado=false;$("nuevo").textContent="Juego nuevo";reiniciar();
+};
+$("modo").onchange=reiniciar;
+$("verificar").onclick=()=>{
+  const ns=($("check").value.match(/\d+/g)||[]).map(Number),faltan=ns.filter(n=>!salidos.includes(n));
+  const t=!ns.length?"Escribe los números":faltan.length?"No es válido. No han salido: "+faltan.join(", "):"Bingo correcto";
+  $("res").textContent=t;if(ns.length){parar();decir(t)}
+};
+$("crear").onclick=()=>{
+  const r=total==100?20:15;
+  const cant=Math.min(100,Math.max(1,+$("cant").value||1));
+  $("cartones").innerHTML=Array.from({length:cant},(_,k)=>{
+    const cols=[0,1,2,3,4].map(c=>{
+      const p=Array.from({length:r},(_,i)=>c*r+i+1);
+      return Array.from({length:5},()=>p.splice(Math.floor(Math.random()*p.length),1)[0]).sort((a,b)=>a-b);
+    });
+    return `<div class="carton">Cartón ${k+1}<table><tr>${[..."BINGO"].map(l=>`<th>${l}</th>`).join("")}</tr>`+
+      [0,1,2,3,4].map(f=>"<tr>"+cols.map((c,i)=>`<td>${f==2&&i==2?"★":c[f]}</td>`).join("")+"</tr>").join("")+"</table></div>";
+  }).join("");
+};
+document.onkeydown=e=>{if(e.code=="Space"&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();sacar()}};
+speechSynthesis.onvoiceschanged=cargarVoces;
+cargarVoces();tablero();
+</script>
+</body>
+</html>
